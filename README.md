@@ -1,52 +1,90 @@
-## Integrantes:
-- Jhossep Martinez / 202173530-5
-- Fernando Xais / 202273551-1
-- Gabriela Yáñez / 202273511-2
+# Simulation of 4 grpc services
 
-## Consideraciones:
-- Las imagenes ya estan compiladas pero se puede ejecutar el siguiente comando en cada vm: ```make docker-build-<trevor|lester|michael|franklin>``` dependiendo de la vm en la que este.
-- La maquina virtual de lester (dist013) tiene rabbitMQ corriendo por lo que no es necesario resetearlo
-- En el directorio de Lester se encuentra el archivo "ofertas_grandes.cvs", desde aquí se leen las ofertas y se ofrecen constantemente de forma aleatoria cada vez que michael solicita una. En caso de querer usar otro archivo este debe ir en el directorio de michael, debe cambiarse el nombre del archivo a cargar en el main de lester y debe volver a compilarse la maquina de lester.
-- Para poder ver el archivo Reporte.txt hay que ejecutar el siguiente comando en la maquina de michael:
-  
-   ~~~
-   sudo docker cp michael-container:/app/Reporte.txt ./Reporte.txt
-   ~~~
-  y luego, dentro del directorio lab1:
- 
-   ~~~
-   cat Reporte.txt
-   ~~~
+This simulation makes use of the next entities:
+- Trevor grpc server and rabbitmq consumer
+- Franklin grpc server and rabbitmq consumer
+- Lester grpc server and rabbitmq producer
+- Michael grpc client
+
+## Flow
+
+### Phase 1: Offer
+
+- Michael will ask Lester for a heist offer, this offer is in "./lester/ofertas_grandes.csv" file.
+
+- Michael will reject any offer that doesnt have all required values: botin_inicial, prob_exito_franklin, prob_exito_trevor, riesgo_policial
+
+- Michael will also reject any offer that doesn't meet the next requirements:
+    - At least one probability (prob_exito_trevor or prob_exito_franklin) is higer than 50%.
+    - The police risk (riesgo_policial) is higher than 20%.
+
+- If Michael rejects 3 offers in a row, Lester will make him wait 10 seconds before sending a new offer.
+
+- Once Michael accepts an offer, he will let Lester know and start the next phase.
+
+### Phase 2: Distraction
+
+- Michael instructs to whoever has the highest success chance, be it Trevor or Franklin to run the distraction.
+
+- At half point of the distraction Franklin or Trevor have a 10% chance of failing the mission.
+
+- If they succeed, they will tell Michael.
+
+- Once Michael gets confirmation of success, he will start the next phase.
+
+### Phase 3: The hit
+
+- The person that didn' run the distraction is now in charge of excuting this operation
+
+- Now Lester acts like a notificator, telling the current star number in the mission.
+
+- Franklin or Lester will periodically check their current star number to see if they have reached the limit.
+
+- Once succeeded they will stop receiving their notifications and tell Michael they succeeded.
+
+- Michael confirms the success and tells Lester to stop the notifications.
+
+- Michael starts the last phase.
+
+### Phase 4: Split the loot
+
+- Michael asks for the loot from whoever excecuted the hit.
+
+- They will split the money equally and any remnant that could not be divided will be given to Lester.
+
+- Lester, Trevor and Franklin confirm the money received (be it less than or the exact expected amount)
+
+- Michael makes a report (Reporte.txt) of the heist.
+
+- Michael stops handling the operation while Trevor, Franklin and Lester wait for another heist to start.
+
+## Considerations
+
+- If any phase fails, Michael will create a report of the failure.
+
+## Instructions:
+
+### Setup rabbitmq
+
+1. Run the rabbitmq docker container: ```docker run -d -it --rm --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:4-management```
+2. Exec the rabbitmq bash: ```docker exec -it rabbitmq bash```
+3. Create a new user from the rabbitmq bash: ```rabbitmqctl add_user admin admin```
+4. Set the new user as an administrator: ```rabbitmqctl set_user_tags admin administrator```
+
+### Running the grpc servers
+
+1. Run the lester container: ```make docker-run-lester```
+2. Run the trevor container: ```make docker-run-trevor```
+3. Run the franklin container: ```make docker-run-franklin```
+
+### Running the grpc client
+
+1. Run the michael container: ```make docker-run-michael```
 
 
-## Instrucciones:
-- Ir a la VM dist13 y ejecutar ```make docker-run-lester```
-- Ir a la VM dist16 y ejecutar ```make docker-run-franklin```
-- Ir a la VM dist15 y ejecutar ```make docker-run-trevor```
-- Ir a la VM dist14 y ejecutar ```make docker-run-michael```
+## Tech Stack
 
-
-Credenciales VM:
-dist013
-ehe6gqRsS2Fk
-10.35.168.23
-lester
-50051
-
-dist016
-jrKU59Umn2TW
-10.35.168.26
-Franklin
-50054
-
-dist015
-aNASDGkYnQ8F
-10.35.168.25
-Trevor
-50053
-
-dist014
-KRZ65kfAEmpB
-10.35.168.24
-Michael
-50052
+- Protobuf
+- Go
+- RabbitMQ
+- Docker
