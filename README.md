@@ -34,7 +34,7 @@ This simulation makes use of the next entities:
 
 ### Phase 3: The hit
 
-- The person that didn' run the distraction is now in charge of excuting this operation
+- The person that didn't run the distraction is now in charge of excuting this operation
 
 - Now Lester acts like a notificator, telling the current star number in the mission.
 
